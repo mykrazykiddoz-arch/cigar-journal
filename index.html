@@ -60,6 +60,7 @@
     button:hover, .btn:hover { background: #d5e2ee; border-color: var(--accent); }
     .btn-primary { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
     .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-small { padding: 5px 10px; font-size: 0.8rem; }
     .btn-danger { color: var(--danger); border-color: #e6b8b3; background: #fdf2f1; padding: 5px 10px; font-size: 0.8rem; }
     .btn-danger:hover { background: #f9e1de; border-color: var(--danger); }
 
@@ -70,6 +71,11 @@
       padding: 20px;
       margin-bottom: 24px;
       box-shadow: 0 2px 8px rgba(16, 42, 67, 0.05);
+    }
+
+    .card.editing {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(47, 93, 128, 0.2);
     }
 
     .card h2 { font-size: 1.15rem; margin-bottom: 16px; color: var(--text); }
@@ -105,6 +111,21 @@
 
     textarea { min-height: 80px; resize: vertical; }
 
+    /* Photo preview */
+    .photo-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .photo-preview {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
     .slider-wrap { background: #ffffff; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
     .slider-header { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; color: var(--text); }
     .slider-value { color: var(--accent); font-weight: 700; }
@@ -130,6 +151,13 @@
     .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 22px; font-size: 0.95rem; }
     .checkbox-row input { width: 18px; height: 18px; accent-color: var(--accent); }
 
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
     .search-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
     .search-bar input { flex: 1; min-width: 200px; }
 
@@ -145,13 +173,27 @@
       box-shadow: 0 2px 6px rgba(16, 42, 67, 0.04);
     }
 
-    .entry-photo { width: 90px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex-shrink: 0; }
+    .entry-photo { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex-shrink: 0; }
     .entry-body { flex: 1; min-width: 0; }
     .entry-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
     .entry-title { font-size: 1.15rem; font-weight: 600; color: var(--text); }
     .entry-brand { color: var(--accent); font-weight: 700; }
+    .entry-mfg { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
     .score-badge { background: var(--surface-2); border: 1px solid var(--accent); color: var(--accent); padding: 3px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
-    .meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    .meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    .blend-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.83rem;
+      color: var(--text);
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+    }
+    .blend-box strong { color: var(--accent); }
     .mechanics-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .mech-pill { background: #ffffff; border: 1px solid var(--border); color: var(--text); padding: 3px 10px; border-radius: 6px; font-size: 0.8rem; }
     .mech-pill span { color: var(--accent); font-weight: 700; }
@@ -159,6 +201,7 @@
     .flavor-badge { background: #dce8f2; border: 1px solid #b3cadc; color: var(--text); padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 500; }
     .notes { font-size: 0.95rem; color: #243b53; margin-bottom: 10px; white-space: pre-wrap; }
     .tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+    .entry-buttons { display: flex; gap: 6px; }
     .pill { background: var(--surface-2); color: var(--muted); padding: 3px 9px; border-radius: 6px; font-size: 0.78rem; }
     .pill.buy { background: #d9e8f5; color: #102a43; border: 1px solid #7fa3c2; font-weight: 600; }
     .empty { text-align: center; color: var(--muted); padding: 40px 20px; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); }
@@ -166,7 +209,7 @@
 
     @media (max-width: 560px) {
       .entry { flex-direction: column; }
-      .entry-photo { width: 100%; height: 180px; }
+      .entry-photo { width: 100%; height: 190px; }
     }
   </style>
 </head>
@@ -203,8 +246,8 @@
         </div>
       </header>
 
-      <section class="card">
-        <h2>Log a New Cigar</h2>
+      <section id="formCard" class="card">
+        <h2 id="formHeading">Log a New Cigar</h2>
         <form id="cigarForm">
           <div class="grid">
             <div class="form-group">
@@ -220,16 +263,28 @@
               <input type="text" id="name" placeholder="e.g., 1964 Anniversary" required />
             </div>
             <div class="form-group">
+              <label for="manufacturer">Manufacturer</label>
+              <input type="text" id="manufacturer" placeholder="e.g., Tabacalera Oliva" />
+            </div>
+            <div class="form-group">
+              <label for="origin">Country of Origin</label>
+              <input type="text" id="origin" placeholder="e.g., Nicaragua" />
+            </div>
+            <div class="form-group">
               <label for="vitola">Vitola (Size/Shape)</label>
               <input type="text" id="vitola" placeholder="e.g., Robusto (5x50)" />
             </div>
             <div class="form-group">
               <label for="wrapper">Wrapper</label>
-              <input type="text" id="wrapper" placeholder="e.g., Maduro, Connecticut" />
+              <input type="text" id="wrapper" placeholder="e.g., Nicaraguan Maduro" />
             </div>
             <div class="form-group">
-              <label for="origin">Origin</label>
-              <input type="text" id="origin" placeholder="e.g., Nicaragua" />
+              <label for="binder">Binder</label>
+              <input type="text" id="binder" placeholder="e.g., Nicaraguan" />
+            </div>
+            <div class="form-group">
+              <label for="filler">Filler</label>
+              <input type="text" id="filler" placeholder="e.g., Nicaraguan" />
             </div>
             <div class="form-group">
               <label for="pairing">Drink Pairing</label>
@@ -243,9 +298,14 @@
               <label for="price">Price Paid ($)</label>
               <input type="number" id="price" step="0.01" min="0" placeholder="14.50" />
             </div>
+
             <div class="form-group">
-              <label for="photo">Band Photo (Optional)</label>
+              <label for="photo">Band / Cigar Photo</label>
               <input type="file" id="photo" accept="image/*" />
+              <div id="photoPreviewWrap" class="photo-preview-wrap hidden">
+                <img id="photoPreview" class="photo-preview" src="" alt="Preview" />
+                <button type="button" class="btn-danger" onclick="removeSelectedPhoto()">Remove Photo</button>
+              </div>
             </div>
 
             <div class="form-group">
@@ -291,14 +351,15 @@
               <textarea id="notes" placeholder="Transitions across the 1st/2nd/3rd, retrohale, ash strength..."></textarea>
             </div>
           </div>
-          <div style="margin-top: 16px;">
+          <div class="form-actions">
             <button type="submit" id="saveBtn" class="btn-primary">Save Entry</button>
+            <button type="button" id="cancelEditBtn" class="hidden" onclick="cancelEdit()">Cancel Edit</button>
           </div>
         </form>
       </section>
 
       <div class="search-bar">
-        <input type="text" id="search" placeholder="Search brand, name, wrapper, flavors, notes, pairing..." oninput="renderEntries()" />
+        <input type="text" id="search" placeholder="Search brand, name, manufacturer, wrapper, binder, filler, origin, flavors..." oninput="renderEntries()" />
         <select id="sort" onchange="renderEntries()">
           <option value="newest">Sort: Newest First</option>
           <option value="highest">Sort: Highest Rated</option>
@@ -314,9 +375,9 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-const firebaseConfig = {
+    const firebaseConfig = {
   apiKey: "AIzaSyCdLcOGJldqj0ztIvY7GgrhvEZ2ego7V9A",
   authDomain: "cigar-journal-25cd1.firebaseapp.com",
   projectId: "cigar-journal-25cd1",
@@ -342,6 +403,8 @@ const firebaseConfig = {
     let entries = [];
     let availableFlavors = [...PRESET_FLAVORS];
     let selectedFlavors = new Set();
+    let editingDocId = null;
+    let pendingPhotoData = null; // holds current preview/existing photo base64
 
     document.getElementById("date").valueAsDate = new Date();
 
@@ -384,6 +447,32 @@ const firebaseConfig = {
         renderEntries();
       });
     }
+
+    // Live preview when choosing a photo
+    document.getElementById("photo").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      pendingPhotoData = await readPhotoAsDataUrl(file);
+      showPhotoPreview(pendingPhotoData);
+    });
+
+    function showPhotoPreview(dataUrl) {
+      const wrap = document.getElementById("photoPreviewWrap");
+      const img = document.getElementById("photoPreview");
+      if (dataUrl) {
+        img.src = dataUrl;
+        wrap.classList.remove("hidden");
+      } else {
+        img.src = "";
+        wrap.classList.add("hidden");
+      }
+    }
+
+    window.removeSelectedPhoto = function() {
+      pendingPhotoData = null;
+      document.getElementById("photo").value = "";
+      showPhotoPreview(null);
+    };
 
     window.updateSliders = function() {
       const d = document.getElementById("drawRating").value;
@@ -436,14 +525,14 @@ const firebaseConfig = {
           const img = new Image();
           img.onload = () => {
             const canvas = document.createElement("canvas");
-            const max = 450;
+            const max = 500;
             let w = img.width, h = img.height;
             if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
             else if (h > max) { w = Math.round(w * max / h); h = max; }
             canvas.width = w;
             canvas.height = h;
             canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", 0.68));
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
           };
           img.src = e.target.result;
         };
@@ -451,54 +540,120 @@ const firebaseConfig = {
       });
     }
 
+    function resetFormState() {
+      document.getElementById("cigarForm").reset();
+      editingDocId = null;
+      pendingPhotoData = null;
+      showPhotoPreview(null);
+      selectedFlavors.clear();
+      availableFlavors = [...PRESET_FLAVORS];
+      renderFlavorPicker();
+      document.getElementById("date").valueAsDate = new Date();
+      document.getElementById("drawRating").value = 4;
+      document.getElementById("burnRating").value = 4;
+      updateSliders();
+      document.getElementById("formHeading").textContent = "Log a New Cigar";
+      document.getElementById("saveBtn").textContent = "Save Entry";
+      document.getElementById("cancelEditBtn").classList.add("hidden");
+      document.getElementById("formCard").classList.remove("editing");
+    }
+
+    window.cancelEdit = resetFormState;
+
+    window.editEntry = function(docId) {
+      const entry = entries.find(e => e.docId === docId);
+      if (!entry) return;
+
+      editingDocId = docId;
+      document.getElementById("date").value = entry.date || "";
+      document.getElementById("brand").value = entry.brand || "";
+      document.getElementById("name").value = entry.name || "";
+      document.getElementById("manufacturer").value = entry.manufacturer || "";
+      document.getElementById("origin").value = entry.origin || "";
+      document.getElementById("vitola").value = entry.vitola || "";
+      document.getElementById("wrapper").value = entry.wrapper || "";
+      document.getElementById("binder").value = entry.binder || "";
+      document.getElementById("filler").value = entry.filler || "";
+      document.getElementById("pairing").value = entry.pairing || "";
+      document.getElementById("rating").value = entry.rating ?? "";
+      document.getElementById("price").value = entry.price ?? "";
+      document.getElementById("drawRating").value = entry.drawRating || 4;
+      document.getElementById("burnRating").value = entry.burnRating || 4;
+      document.getElementById("boxWorthy").checked = Boolean(entry.boxWorthy);
+      document.getElementById("notes").value = entry.notes || "";
+      updateSliders();
+
+      // Photo
+      document.getElementById("photo").value = "";
+      pendingPhotoData = entry.photo || null;
+      showPhotoPreview(pendingPhotoData);
+
+      // Flavors
+      availableFlavors = [...PRESET_FLAVORS];
+      selectedFlavors.clear();
+      if (Array.isArray(entry.flavors)) {
+        entry.flavors.forEach(f => {
+          if (!availableFlavors.includes(f)) availableFlavors.push(f);
+          selectedFlavors.add(f);
+        });
+      }
+      renderFlavorPicker();
+
+      // Switch UI to Edit mode & scroll to form
+      document.getElementById("formHeading").textContent = `Editing: ${entry.brand} — ${entry.name}`;
+      document.getElementById("saveBtn").textContent = "Update Entry";
+      document.getElementById("cancelEditBtn").classList.remove("hidden");
+      document.getElementById("formCard").classList.add("editing");
+      document.getElementById("formCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
     document.getElementById("cigarForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentUser) return;
       const btn = document.getElementById("saveBtn");
       btn.disabled = true;
-      btn.textContent = "Saving...";
+      btn.textContent = editingDocId ? "Updating..." : "Saving...";
+
+      const entryData = {
+        date: document.getElementById("date").value,
+        brand: document.getElementById("brand").value.trim(),
+        name: document.getElementById("name").value.trim(),
+        manufacturer: document.getElementById("manufacturer").value.trim(),
+        origin: document.getElementById("origin").value.trim(),
+        vitola: document.getElementById("vitola").value.trim(),
+        wrapper: document.getElementById("wrapper").value.trim(),
+        binder: document.getElementById("binder").value.trim(),
+        filler: document.getElementById("filler").value.trim(),
+        pairing: document.getElementById("pairing").value.trim(),
+        rating: document.getElementById("rating").value ? Number(document.getElementById("rating").value) : null,
+        drawRating: Number(document.getElementById("drawRating").value),
+        burnRating: Number(document.getElementById("burnRating").value),
+        price: document.getElementById("price").value ? Number(document.getElementById("price").value) : null,
+        boxWorthy: document.getElementById("boxWorthy").checked,
+        flavors: Array.from(selectedFlavors),
+        notes: document.getElementById("notes").value.trim(),
+        photo: pendingPhotoData || null
+      };
 
       try {
-        const photoFile = document.getElementById("photo").files[0];
-        const photoData = await readPhotoAsDataUrl(photoFile);
-
-        await addDoc(collection(db, "users", currentUser.uid, "cigars"), {
-          createdAt: Date.now(),
-          date: document.getElementById("date").value,
-          brand: document.getElementById("brand").value.trim(),
-          name: document.getElementById("name").value.trim(),
-          vitola: document.getElementById("vitola").value.trim(),
-          wrapper: document.getElementById("wrapper").value.trim(),
-          origin: document.getElementById("origin").value.trim(),
-          pairing: document.getElementById("pairing").value.trim(),
-          rating: document.getElementById("rating").value ? Number(document.getElementById("rating").value) : null,
-          drawRating: Number(document.getElementById("drawRating").value),
-          burnRating: Number(document.getElementById("burnRating").value),
-          price: document.getElementById("price").value ? Number(document.getElementById("price").value) : null,
-          boxWorthy: document.getElementById("boxWorthy").checked,
-          flavors: Array.from(selectedFlavors),
-          notes: document.getElementById("notes").value.trim(),
-          photo: photoData
-        });
-
-        e.target.reset();
-        selectedFlavors.clear();
-        availableFlavors = [...PRESET_FLAVORS];
-        renderFlavorPicker();
-        document.getElementById("date").valueAsDate = new Date();
-        document.getElementById("drawRating").value = 4;
-        document.getElementById("burnRating").value = 4;
-        updateSliders();
+        if (editingDocId) {
+          await updateDoc(doc(db, "users", currentUser.uid, "cigars", editingDocId), entryData);
+        } else {
+          entryData.createdAt = Date.now();
+          await addDoc(collection(db, "users", currentUser.uid, "cigars"), entryData);
+        }
+        resetFormState();
       } catch (err) {
         alert("Could not save entry: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Save Entry";
+        btn.textContent = editingDocId ? "Update Entry" : "Save Entry";
       }
     });
 
     window.deleteEntry = async function(docId) {
       if (!currentUser || !confirm("Delete this cigar entry?")) return;
+      if (editingDocId === docId) resetFormState();
       await deleteDoc(doc(db, "users", currentUser.uid, "cigars", docId));
     };
 
@@ -518,8 +673,10 @@ const firebaseConfig = {
       let filtered = entries.filter(e => {
         if (!q) return true;
         const flavorText = Array.isArray(e.flavors) ? e.flavors.join(" ") : "";
-        return [e.brand, e.name, e.vitola, e.wrapper, e.origin, e.pairing, e.notes, flavorText]
-          .some(v => (v || "").toLowerCase().includes(q));
+        return [
+          e.brand, e.name, e.manufacturer, e.origin, e.vitola,
+          e.wrapper, e.binder, e.filler, e.pairing, e.notes, flavorText
+        ].some(v => (v || "").toLowerCase().includes(q));
       });
 
       if (sort === "newest") filtered.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
@@ -531,23 +688,34 @@ const firebaseConfig = {
         return;
       }
 
-      container.innerHTML = filtered.map(e => `
+      container.innerHTML = filtered.map(e => {
+        const hasBlend = e.wrapper || e.binder || e.filler;
+        return `
         <article class="entry">
           ${e.photo ? `<img class="entry-photo" src="${e.photo}" alt="${escapeHtml(e.brand)} band" />` : ""}
           <div class="entry-body">
             <div class="entry-top">
-              <div class="entry-title">
-                <span class="entry-brand">${escapeHtml(e.brand)}</span> — ${escapeHtml(e.name)}
+              <div>
+                <div class="entry-title">
+                  <span class="entry-brand">${escapeHtml(e.brand)}</span> — ${escapeHtml(e.name)}
+                </div>
+                ${e.manufacturer ? `<div class="entry-mfg">by ${escapeHtml(e.manufacturer)}</div>` : ""}
               </div>
               ${e.rating ? `<span class="score-badge">${e.rating} / 100</span>` : ""}
             </div>
             <div class="meta">
               ${e.date ? `<span>📅 ${escapeHtml(e.date)}</span>` : ""}
-              ${e.vitola ? `<span>📏 ${escapeHtml(e.vitola)}</span>` : ""}
-              ${e.wrapper ? `<span>🍂 ${escapeHtml(e.wrapper)}</span>` : ""}
               ${e.origin ? `<span>🌍 ${escapeHtml(e.origin)}</span>` : ""}
-              ${e.price !== null ? `<span>💵 $${Number(e.price).toFixed(2)}</span>` : ""}
+              ${e.vitola ? `<span>📏 ${escapeHtml(e.vitola)}</span>` : ""}
+              ${e.price !== null && e.price !== undefined ? `<span>💵 $${Number(e.price).toFixed(2)}</span>` : ""}
             </div>
+            ${hasBlend ? `
+              <div class="blend-box">
+                ${e.wrapper ? `<span><strong>Wrapper:</strong> ${escapeHtml(e.wrapper)}</span>` : ""}
+                ${e.binder ? `<span><strong>Binder:</strong> ${escapeHtml(e.binder)}</span>` : ""}
+                ${e.filler ? `<span><strong>Filler:</strong> ${escapeHtml(e.filler)}</span>` : ""}
+              </div>
+            ` : ""}
             ${(e.drawRating || e.burnRating) ? `
               <div class="mechanics-row">
                 ${e.drawRating ? `<span class="mech-pill">Draw: <span>${e.drawRating}/5</span> (${DRAW_LABELS[e.drawRating] || ""})</span>` : ""}
@@ -565,11 +733,14 @@ const firebaseConfig = {
                 ${e.pairing ? `<span class="pill">Paired with: ${escapeHtml(e.pairing)}</span>` : ""}
                 ${e.boxWorthy ? `<span class="pill buy">✓ Box-Worthy</span>` : ""}
               </div>
-              <button class="btn-danger" onclick="deleteEntry('${e.docId}')">Delete</button>
+              <div class="entry-buttons">
+                <button class="btn-small" onclick="editEntry('${e.docId}')">Edit</button>
+                <button class="btn-danger" onclick="deleteEntry('${e.docId}')">Delete</button>
+              </div>
             </div>
           </div>
         </article>
-      `).join("");
+      `}).join("");
     };
 
     window.exportData = function() {

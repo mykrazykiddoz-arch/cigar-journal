@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Humidor Log — Private Cigar Journal</title>
+  <style>
+    :root {
+      --bg: #eaf2f8;
+      --surface: #f8fbfe;
+      --surface-2: #e3ecf4;
+      --border: #c5d3e0;
+      --accent: #2f5d80;
+      --accent-hover: #3d749e;
+      --text: #102a43;
+      --muted: #486581;
+      --danger: #b03a2e;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 16px 60px;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; }
+    .hidden { display: none !important; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 { font-size: 1.6rem; letter-spacing: 0.5px; color: var(--accent); }
+    header p { font-size: 0.9rem; color: var(--muted); }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button, .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover, .btn:hover { background: #d5e2ee; border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-danger { color: var(--danger); border-color: #e6b8b3; background: #fdf2f1; padding: 5px 10px; font-size: 0.8rem; }
+    .btn-danger:hover { background: #f9e1de; border-color: var(--danger); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 8px rgba(16, 42, 67, 0.05);
+    }
+
+    .card h2 { font-size: 1.15rem; margin-bottom: 16px; color: var(--text); }
+    .auth-card { max-width: 420px; margin: 60px auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    input::placeholder, textarea::placeholder { color: #829ab1; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(47, 93, 128, 0.15);
+    }
+
+    textarea { min-height: 80px; resize: vertical; }
+
+    .slider-wrap { background: #ffffff; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .slider-header { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; color: var(--text); }
+    .slider-value { color: var(--accent); font-weight: 700; }
+    input[type="range"] { width: 100%; padding: 0; accent-color: var(--accent); cursor: pointer; }
+
+    .flavor-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .flavor-chip {
+      background: #ffffff;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .flavor-chip:hover { border-color: var(--accent); color: var(--text); background: var(--surface-2); }
+    .flavor-chip.active { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
+    .custom-flavor-row { display: flex; gap: 8px; margin-top: 10px; }
+    .custom-flavor-row input { flex: 1; padding: 7px 10px; font-size: 0.88rem; }
+
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 22px; font-size: 0.95rem; }
+    .checkbox-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+    .search-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .search-bar input { flex: 1; min-width: 200px; }
+
+    .entry-list { display: flex; flex-direction: column; gap: 14px; }
+    .entry {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      box-shadow: 0 2px 6px rgba(16, 42, 67, 0.04);
+    }
+
+    .entry-photo { width: 90px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex-shrink: 0; }
+    .entry-body { flex: 1; min-width: 0; }
+    .entry-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+    .entry-title { font-size: 1.15rem; font-weight: 600; color: var(--text); }
+    .entry-brand { color: var(--accent); font-weight: 700; }
+    .score-badge { background: var(--surface-2); border: 1px solid var(--accent); color: var(--accent); padding: 3px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
+    .meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    .mechanics-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .mech-pill { background: #ffffff; border: 1px solid var(--border); color: var(--text); padding: 3px 10px; border-radius: 6px; font-size: 0.8rem; }
+    .mech-pill span { color: var(--accent); font-weight: 700; }
+    .entry-flavors { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .flavor-badge { background: #dce8f2; border: 1px solid #b3cadc; color: var(--text); padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 500; }
+    .notes { font-size: 0.95rem; color: #243b53; margin-bottom: 10px; white-space: pre-wrap; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+    .pill { background: var(--surface-2); color: var(--muted); padding: 3px 9px; border-radius: 6px; font-size: 0.78rem; }
+    .pill.buy { background: #d9e8f5; color: #102a43; border: 1px solid #7fa3c2; font-weight: 600; }
+    .empty { text-align: center; color: var(--muted); padding: 40px 20px; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); }
+    .error-msg { color: var(--danger); font-size: 0.88rem; margin-top: 8px; }
+
+    @media (max-width: 560px) {
+      .entry { flex-direction: column; }
+      .entry-photo { width: 100%; height: 180px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- PRIVATE LOGIN VIEW -->
+    <section id="loginView" class="card auth-card">
+      <h2>Humidor Log — Sign In</h2>
+      <p style="font-size:0.9rem; color:var(--muted); margin-bottom:16px;">Private cloud journal synced across your devices.</p>
+      <form id="loginForm">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group" style="margin-bottom:16px;">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%;">Sign In</button>
+        <div id="loginError" class="error-msg"></div>
+      </form>
+    </section>
+
+    <!-- MAIN APP VIEW -->
+    <div id="appView" class="hidden">
+      <header>
+        <div>
+          <h1>Humidor Log</h1>
+          <p id="stats">Syncing...</p>
+        </div>
+        <div class="header-actions">
+          <button onclick="exportData()">Export Backup</button>
+          <button onclick="signOutUser()">Sign Out</button>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>Log a New Cigar</h2>
+        <form id="cigarForm">
+          <div class="grid">
+            <div class="form-group">
+              <label for="date">Date</label>
+              <input type="date" id="date" required />
+            </div>
+            <div class="form-group">
+              <label for="brand">Brand *</label>
+              <input type="text" id="brand" placeholder="e.g., Padrón" required />
+            </div>
+            <div class="form-group">
+              <label for="name">Line / Name *</label>
+              <input type="text" id="name" placeholder="e.g., 1964 Anniversary" required />
+            </div>
+            <div class="form-group">
+              <label for="vitola">Vitola (Size/Shape)</label>
+              <input type="text" id="vitola" placeholder="e.g., Robusto (5x50)" />
+            </div>
+            <div class="form-group">
+              <label for="wrapper">Wrapper</label>
+              <input type="text" id="wrapper" placeholder="e.g., Maduro, Connecticut" />
+            </div>
+            <div class="form-group">
+              <label for="origin">Origin</label>
+              <input type="text" id="origin" placeholder="e.g., Nicaragua" />
+            </div>
+            <div class="form-group">
+              <label for="pairing">Drink Pairing</label>
+              <input type="text" id="pairing" placeholder="e.g., Espresso, Bourbon" />
+            </div>
+            <div class="form-group">
+              <label for="rating">Overall Rating (1–100)</label>
+              <input type="number" id="rating" min="1" max="100" placeholder="92" />
+            </div>
+            <div class="form-group">
+              <label for="price">Price Paid ($)</label>
+              <input type="number" id="price" step="0.01" min="0" placeholder="14.50" />
+            </div>
+            <div class="form-group">
+              <label for="photo">Band Photo (Optional)</label>
+              <input type="file" id="photo" accept="image/*" />
+            </div>
+
+            <div class="form-group">
+              <label for="drawRating">Draw Rating</label>
+              <div class="slider-wrap">
+                <div class="slider-header">
+                  <span id="drawLabel">4 — Great</span>
+                  <span class="slider-value" id="drawVal">4/5</span>
+                </div>
+                <input type="range" id="drawRating" min="1" max="5" step="1" value="4" oninput="updateSliders()" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="burnRating">Burn Rating</label>
+              <div class="slider-wrap">
+                <div class="slider-header">
+                  <span id="burnLabel">4 — Even</span>
+                  <span class="slider-value" id="burnVal">4/5</span>
+                </div>
+                <input type="range" id="burnRating" min="1" max="5" step="1" value="4" oninput="updateSliders()" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="checkbox-row">
+                <input type="checkbox" id="boxWorthy" />
+                <label for="boxWorthy" style="text-transform:none; color:var(--text); margin:0; font-weight:500;">Would buy a box?</label>
+              </div>
+            </div>
+
+            <div class="form-group full">
+              <label>Flavor Notes (Click to select)</label>
+              <div id="flavorPicker" class="flavor-picker"></div>
+              <div class="custom-flavor-row">
+                <input type="text" id="customFlavor" placeholder="Add a custom flavor (e.g., Dark Cherry)..." onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomFlavor();}" />
+                <button type="button" onclick="addCustomFlavor()">+ Add Tag</button>
+              </div>
+            </div>
+
+            <div class="form-group full">
+              <label for="notes">Additional Tasting Notes</label>
+              <textarea id="notes" placeholder="Transitions across the 1st/2nd/3rd, retrohale, ash strength..."></textarea>
+            </div>
+          </div>
+          <div style="margin-top: 16px;">
+            <button type="submit" id="saveBtn" class="btn-primary">Save Entry</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="search-bar">
+        <input type="text" id="search" placeholder="Search brand, name, wrapper, flavors, notes, pairing..." oninput="renderEntries()" />
+        <select id="sort" onchange="renderEntries()">
+          <option value="newest">Sort: Newest First</option>
+          <option value="highest">Sort: Highest Rated</option>
+          <option value="brand">Sort: Brand (A–Z)</option>
+        </select>
+      </div>
+
+      <div id="entries" class="entry-list"></div>
+    </div>
+  </div>
+
+  <!-- Firebase SDKs (v10 modular via CDN) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // PASTE YOUR FIREBASE CONFIG HERE
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const PRESET_FLAVORS = [
+      "Cedar", "Cocoa", "Pepper", "Leather", "Coffee", "Earth",
+      "Cream", "Nutty", "Sweet", "Spice", "Toast", "Dried Fruit",
+      "Vanilla", "Hay", "Oak", "Caramel"
+    ];
+    const DRAW_LABELS = { 1: "Very Tight / Plugged", 2: "Slightly Tight", 3: "Good / Acceptable", 4: "Great", 5: "Perfect" };
+    const BURN_LABELS = { 1: "Tunneling / Needs Relights", 2: "Uneven", 3: "Slightly Wavy", 4: "Even", 5: "Razor Sharp" };
+
+    let currentUser = null;
+    let unsubscribe = null;
+    let entries = [];
+    let availableFlavors = [...PRESET_FLAVORS];
+    let selectedFlavors = new Set();
+
+    document.getElementById("date").valueAsDate = new Date();
+
+    // Auth state listener
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        document.getElementById("loginView").classList.add("hidden");
+        document.getElementById("appView").classList.remove("hidden");
+        startRealtimeSync(user.uid);
+      } else {
+        if (unsubscribe) unsubscribe();
+        entries = [];
+        document.getElementById("appView").classList.add("hidden");
+        document.getElementById("loginView").classList.remove("hidden");
+      }
+    });
+
+    // Sign in
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const errEl = document.getElementById("loginError");
+      errEl.textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        errEl.textContent = "Sign-in failed. Check your email and password.";
+      }
+    });
+
+    window.signOutUser = () => signOut(auth);
+
+    function startRealtimeSync(uid) {
+      const q = query(collection(db, "users", uid, "cigars"), orderBy("createdAt", "desc"));
+      unsubscribe = onSnapshot(q, (snapshot) => {
+        entries = snapshot.docs.map(d => ({ docId: d.id, ...d.data() }));
+        updateStats();
+        renderEntries();
+      });
+    }
+
+    window.updateSliders = function() {
+      const d = document.getElementById("drawRating").value;
+      const b = document.getElementById("burnRating").value;
+      document.getElementById("drawLabel").textContent = `${d} — ${DRAW_LABELS[d]}`;
+      document.getElementById("drawVal").textContent = `${d}/5`;
+      document.getElementById("burnLabel").textContent = `${b} — ${BURN_LABELS[b]}`;
+      document.getElementById("burnVal").textContent = `${b}/5`;
+    };
+
+    function renderFlavorPicker() {
+      const picker = document.getElementById("flavorPicker");
+      picker.innerHTML = availableFlavors.map(f => {
+        const active = selectedFlavors.has(f) ? "active" : "";
+        return `<button type="button" class="flavor-chip ${active}" onclick="toggleFlavor('${escapeJs(f)}')">${escapeHtml(f)}</button>`;
+      }).join("");
+    }
+
+    window.toggleFlavor = function(flavor) {
+      if (selectedFlavors.has(flavor)) selectedFlavors.delete(flavor);
+      else selectedFlavors.add(flavor);
+      renderFlavorPicker();
+    };
+
+    window.addCustomFlavor = function() {
+      const input = document.getElementById("customFlavor");
+      const val = input.value.trim();
+      if (!val) return;
+      if (!availableFlavors.includes(val)) availableFlavors.push(val);
+      selectedFlavors.add(val);
+      input.value = "";
+      renderFlavorPicker();
+    };
+
+    function updateStats() {
+      const count = entries.length;
+      const rated = entries.filter(e => e.rating);
+      const avg = rated.length
+        ? (rated.reduce((s, e) => s + Number(e.rating), 0) / rated.length).toFixed(1)
+        : "—";
+      document.getElementById("stats").textContent =
+        `${count} cigar${count === 1 ? "" : "s"} synced • Avg Rating: ${avg}`;
+    }
+
+    function readPhotoAsDataUrl(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve(null);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const max = 450;
+            let w = img.width, h = img.height;
+            if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
+            else if (h > max) { w = Math.round(w * max / h); h = max; }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", 0.68));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("cigarForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      try {
+        const photoFile = document.getElementById("photo").files[0];
+        const photoData = await readPhotoAsDataUrl(photoFile);
+
+        await addDoc(collection(db, "users", currentUser.uid, "cigars"), {
+          createdAt: Date.now(),
+          date: document.getElementById("date").value,
+          brand: document.getElementById("brand").value.trim(),
+          name: document.getElementById("name").value.trim(),
+          vitola: document.getElementById("vitola").value.trim(),
+          wrapper: document.getElementById("wrapper").value.trim(),
+          origin: document.getElementById("origin").value.trim(),
+          pairing: document.getElementById("pairing").value.trim(),
+          rating: document.getElementById("rating").value ? Number(document.getElementById("rating").value) : null,
+          drawRating: Number(document.getElementById("drawRating").value),
+          burnRating: Number(document.getElementById("burnRating").value),
+          price: document.getElementById("price").value ? Number(document.getElementById("price").value) : null,
+          boxWorthy: document.getElementById("boxWorthy").checked,
+          flavors: Array.from(selectedFlavors),
+          notes: document.getElementById("notes").value.trim(),
+          photo: photoData
+        });
+
+        e.target.reset();
+        selectedFlavors.clear();
+        availableFlavors = [...PRESET_FLAVORS];
+        renderFlavorPicker();
+        document.getElementById("date").valueAsDate = new Date();
+        document.getElementById("drawRating").value = 4;
+        document.getElementById("burnRating").value = 4;
+        updateSliders();
+      } catch (err) {
+        alert("Could not save entry: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Entry";
+      }
+    });
+
+    window.deleteEntry = async function(docId) {
+      if (!currentUser || !confirm("Delete this cigar entry?")) return;
+      await deleteDoc(doc(db, "users", currentUser.uid, "cigars", docId));
+    };
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function escapeJs(str) {
+      return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    window.renderEntries = function() {
+      const q = document.getElementById("search").value.toLowerCase().trim();
+      const sort = document.getElementById("sort").value;
+      const container = document.getElementById("entries");
+
+      let filtered = entries.filter(e => {
+        if (!q) return true;
+        const flavorText = Array.isArray(e.flavors) ? e.flavors.join(" ") : "";
+        return [e.brand, e.name, e.vitola, e.wrapper, e.origin, e.pairing, e.notes, flavorText]
+          .some(v => (v || "").toLowerCase().includes(q));
+      });
+
+      if (sort === "newest") filtered.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      if (sort === "highest") filtered.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      if (sort === "brand") filtered.sort((a, b) => (a.brand || "").localeCompare(b.brand || ""));
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty">No cigars found. Log your first smoke above!</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(e => `
+        <article class="entry">
+          ${e.photo ? `<img class="entry-photo" src="${e.photo}" alt="${escapeHtml(e.brand)} band" />` : ""}
+          <div class="entry-body">
+            <div class="entry-top">
+              <div class="entry-title">
+                <span class="entry-brand">${escapeHtml(e.brand)}</span> — ${escapeHtml(e.name)}
+              </div>
+              ${e.rating ? `<span class="score-badge">${e.rating} / 100</span>` : ""}
+            </div>
+            <div class="meta">
+              ${e.date ? `<span>📅 ${escapeHtml(e.date)}</span>` : ""}
+              ${e.vitola ? `<span>📏 ${escapeHtml(e.vitola)}</span>` : ""}
+              ${e.wrapper ? `<span>🍂 ${escapeHtml(e.wrapper)}</span>` : ""}
+              ${e.origin ? `<span>🌍 ${escapeHtml(e.origin)}</span>` : ""}
+              ${e.price !== null ? `<span>💵 $${Number(e.price).toFixed(2)}</span>` : ""}
+            </div>
+            ${(e.drawRating || e.burnRating) ? `
+              <div class="mechanics-row">
+                ${e.drawRating ? `<span class="mech-pill">Draw: <span>${e.drawRating}/5</span> (${DRAW_LABELS[e.drawRating] || ""})</span>` : ""}
+                ${e.burnRating ? `<span class="mech-pill">Burn: <span>${e.burnRating}/5</span> (${BURN_LABELS[e.burnRating] || ""})</span>` : ""}
+              </div>
+            ` : ""}
+            ${(Array.isArray(e.flavors) && e.flavors.length) ? `
+              <div class="entry-flavors">
+                ${e.flavors.map(f => `<span class="flavor-badge">${escapeHtml(f)}</span>`).join("")}
+              </div>
+            ` : ""}
+            ${e.notes ? `<div class="notes">${escapeHtml(e.notes)}</div>` : ""}
+            <div class="tags">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                ${e.pairing ? `<span class="pill">Paired with: ${escapeHtml(e.pairing)}</span>` : ""}
+                ${e.boxWorthy ? `<span class="pill buy">✓ Box-Worthy</span>` : ""}
+              </div>
+              <button class="btn-danger" onclick="deleteEntry('${e.docId}')">Delete</button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    };
+
+    window.exportData = function() {
+      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cigar-journal-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    updateSliders();
+    renderFlavorPicker();
+  </script>
+</body>
+</html>

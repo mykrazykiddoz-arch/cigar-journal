@@ -15,6 +15,8 @@
       --text: #102a43;
       --muted: #486581;
       --danger: #b03a2e;
+      --warn-bg: #fff6e5;
+      --warn-border: #e0b96a;
       --radius: 12px;
     }
 
@@ -37,7 +39,7 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 24px;
+      margin-bottom: 18px;
       padding-bottom: 16px;
       border-bottom: 1px solid var(--border);
     }
@@ -59,11 +61,26 @@
 
     button:hover, .btn:hover { background: #d5e2ee; border-color: var(--accent); }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.active-toggle { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
     .btn-primary { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
     .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
     .btn-small { padding: 5px 10px; font-size: 0.8rem; }
     .btn-danger { color: var(--danger); border-color: #e6b8b3; background: #fdf2f1; padding: 5px 10px; font-size: 0.8rem; }
     .btn-danger:hover { background: #f9e1de; border-color: var(--danger); }
+
+    .backup-banner {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
 
     .card {
       background: var(--surface);
@@ -112,30 +129,33 @@
 
     textarea { min-height: 80px; resize: vertical; }
 
-    /* Photo preview & AI button */
+    /* Top Photo / AI Scan Box */
+    .photo-top-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 18px;
+    }
     .photo-preview-wrap {
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin-top: 8px;
+      gap: 12px;
+      margin-top: 10px;
       flex-wrap: wrap;
     }
     .photo-preview {
-      width: 68px;
-      height: 68px;
+      width: 76px;
+      height: 76px;
       object-fit: cover;
       border-radius: 8px;
       border: 1px solid var(--border);
     }
-    .photo-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+    .photo-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .ai-status {
-      font-size: 0.82rem;
+      font-size: 0.83rem;
       color: var(--accent);
-      margin-top: 4px;
+      margin-top: 6px;
       font-weight: 500;
     }
     .ai-status.error { color: var(--danger); }
@@ -177,15 +197,40 @@
     .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 22px; font-size: 0.95rem; }
     .checkbox-row input { width: 18px; height: 18px; accent-color: var(--accent); }
 
-    .form-actions {
+    .form-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
+    .toolbar {
       display: flex;
       gap: 10px;
-      margin-top: 16px;
+      margin-bottom: 16px;
       flex-wrap: wrap;
+      align-items: center;
     }
+    .toolbar input[type="text"] { flex: 1; min-width: 220px; }
+    .toolbar input[type="number"] { width: 120px; }
+    .filter-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .filter-check input { accent-color: var(--accent); }
 
-    .search-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
-    .search-bar input { flex: 1; min-width: 200px; }
+    .view-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .view-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 
     .entry-list { display: flex; flex-direction: column; gap: 14px; }
     .entry {
@@ -197,6 +242,16 @@
       gap: 16px;
       align-items: flex-start;
       box-shadow: 0 2px 6px rgba(16, 42, 67, 0.04);
+    }
+
+    .rank-badge {
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-right: 6px;
     }
 
     .entry-photo { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex-shrink: 0; }
@@ -273,6 +328,12 @@
         </div>
       </header>
 
+      <!-- BACKUP REMINDER BANNER -->
+      <div id="backupBanner" class="backup-banner hidden">
+        <span id="backupBannerText">Backup reminder: export a JSON copy of your humidor log.</span>
+        <button type="button" class="btn-small btn-primary" onclick="exportData()">Export Now</button>
+      </div>
+
       <!-- LOCAL GEMINI API KEY SETTINGS DRAWER -->
       <section id="aiDrawer" class="ai-drawer hidden">
         <p><strong>Gemini API Key (Stored locally on this device only):</strong> Used for the "Identify from Photo" button. Never uploaded to GitHub or Firebase. Get a free key at <a href="https://aistudio.google.com/" target="_blank" style="color:var(--accent);">aistudio.google.com</a>.</p>
@@ -286,6 +347,21 @@
 
       <section id="formCard" class="card">
         <h2 id="formHeading">Log a New Cigar</h2>
+
+        <!-- TOP BAND / CIGAR PHOTO + AI IDENTIFY -->
+        <div class="photo-top-box">
+          <label for="photo">Band / Cigar Photo (Start Here for Auto-Fill)</label>
+          <input type="file" id="photo" accept="image/*" style="width:100%; margin-top:6px;" />
+          <div id="photoPreviewWrap" class="photo-preview-wrap hidden">
+            <img id="photoPreview" class="photo-preview" src="" alt="Preview" />
+            <div class="photo-actions">
+              <button type="button" id="identifyBtn" class="btn-primary btn-small" onclick="identifyCigarFromPhoto()">Identify from Photo</button>
+              <button type="button" class="btn-danger" onclick="removeSelectedPhoto()">Remove Photo</button>
+            </div>
+          </div>
+          <div id="aiStatus" class="ai-status"></div>
+        </div>
+
         <form id="cigarForm">
           <div class="grid">
             <div class="form-group">
@@ -337,19 +413,6 @@
               <input type="number" id="price" step="0.01" min="0" placeholder="14.50" />
             </div>
 
-            <div class="form-group full">
-              <label for="photo">Band / Cigar Photo</label>
-              <input type="file" id="photo" accept="image/*" />
-              <div id="photoPreviewWrap" class="photo-preview-wrap hidden">
-                <img id="photoPreview" class="photo-preview" src="" alt="Preview" />
-                <div class="photo-actions">
-                  <button type="button" id="identifyBtn" class="btn-primary btn-small" onclick="identifyCigarFromPhoto()">Identify from Photo</button>
-                  <button type="button" class="btn-danger" onclick="removeSelectedPhoto()">Remove Photo</button>
-                </div>
-              </div>
-              <div id="aiStatus" class="ai-status"></div>
-            </div>
-
             <div class="form-group">
               <label for="drawRating">Draw Rating</label>
               <div class="slider-wrap">
@@ -380,7 +443,7 @@
             </div>
 
             <div class="form-group full">
-              <label>Flavor Notes (Click to select)</label>
+              <label>Flavor Notes (Click to select — AI hints appear here)</label>
               <div id="flavorPicker" class="flavor-picker"></div>
               <div class="custom-flavor-row">
                 <input type="text" id="customFlavor" placeholder="Add a custom flavor (e.g., Dark Cherry)..." onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomFlavor();}" />
@@ -400,12 +463,29 @@
         </form>
       </section>
 
-      <div class="search-bar">
+      <!-- SEARCH + BOX-WORTHY + MIN RATING FILTERS -->
+      <div class="toolbar">
         <input type="text" id="search" placeholder="Search brand, name, manufacturer, wrapper, binder, filler, origin, flavors..." oninput="renderEntries()" />
+        <input type="number" id="minRating" min="0" max="100" placeholder="Min score" oninput="renderEntries()" />
+        <label class="filter-check">
+          <input type="checkbox" id="boxOnly" onchange="renderEntries()" />
+          Box-Worthy
+        </label>
         <select id="sort" onchange="renderEntries()">
           <option value="newest">Sort: Newest First</option>
           <option value="highest">Sort: Highest Rated</option>
           <option value="brand">Sort: Brand (A–Z)</option>
+        </select>
+      </div>
+
+      <!-- VIEW MODE: ALL ENTRIES VS TOP 10 -->
+      <div class="view-bar">
+        <div class="view-buttons">
+          <button type="button" id="viewAllBtn" class="btn-small active-toggle" onclick="setViewMode('all')">All Entries</button>
+          <button type="button" id="viewTop10Btn" class="btn-small" onclick="setViewMode('top10')">Top 10 Summary</button>
+        </div>
+        <select id="top10Year" class="btn-small hidden" onchange="renderEntries()">
+          <option value="all">All Years</option>
         </select>
       </div>
 
@@ -433,6 +513,9 @@
     const db = getFirestore(app);
 
     const GEMINI_KEY_STORAGE = "humidor_log_gemini_key";
+    const LAST_BACKUP_STORAGE = "humidor_log_last_backup_ts";
+    const LAST_BACKUP_COUNT_STORAGE = "humidor_log_last_backup_count";
+
     const PRESET_FLAVORS = [
       "Cedar", "Cocoa", "Pepper", "Leather", "Coffee", "Earth",
       "Cream", "Nutty", "Sweet", "Spice", "Toast", "Dried Fruit",
@@ -448,8 +531,54 @@
     let selectedFlavors = new Set();
     let editingDocId = null;
     let pendingPhotoData = null;
+    let viewMode = "all"; // "all" | "top10"
 
     document.getElementById("date").valueAsDate = new Date();
+
+    // --- View Mode ---
+    window.setViewMode = function(mode) {
+      viewMode = mode;
+      document.getElementById("viewAllBtn").classList.toggle("active-toggle", mode === "all");
+      document.getElementById("viewTop10Btn").classList.toggle("active-toggle", mode === "top10");
+      document.getElementById("top10Year").classList.toggle("hidden", mode !== "top10");
+      renderEntries();
+    };
+
+    function syncYearOptions() {
+      const select = document.getElementById("top10Year");
+      const currentVal = select.value;
+      const years = Array.from(new Set(
+        entries.map(e => (e.date || "").slice(0, 4)).filter(y => /^\d{4}$/.test(y))
+      )).sort((a, b) => b.localeCompare(a));
+
+      select.innerHTML = `<option value="all">All Years</option>` +
+        years.map(y => `<option value="${y}">${y}</option>`).join("");
+      if (years.includes(currentVal)) select.value = currentVal;
+    }
+
+    // --- Backup Reminder ---
+    function updateBackupReminder() {
+      const banner = document.getElementById("backupBanner");
+      const textEl = document.getElementById("backupBannerText");
+      if (!entries.length) {
+        banner.classList.add("hidden");
+        return;
+      }
+
+      const lastTs = Number(localStorage.getItem(LAST_BACKUP_STORAGE) || 0);
+      const lastCount = Number(localStorage.getItem(LAST_BACKUP_COUNT_STORAGE) || 0);
+      const daysSince = lastTs ? (Date.now() - lastTs) / (1000 * 60 * 60 * 24) : Infinity;
+      const newSinceBackup = Math.max(0, entries.length - lastCount);
+
+      if (!lastTs || daysSince >= 14 || newSinceBackup >= 5) {
+        textEl.textContent = !lastTs
+          ? `Backup reminder: you have ${entries.length} entries and haven't exported a backup on this device yet.`
+          : `Backup reminder: it's been ${Math.floor(daysSince)} days (${newSinceBackup} new entries) since your last export.`;
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
 
     // --- Local AI Key Drawer ---
     window.toggleAiDrawer = function() {
@@ -481,7 +610,7 @@
       document.getElementById("aiKeyStatus").className = "ai-status";
     };
 
-    // --- Identify Cigar from Photo using Gemini API ---
+    // --- Identify Cigar + Flavor Hints from Photo ---
     window.identifyCigarFromPhoto = async function() {
       const statusEl = document.getElementById("aiStatus");
       const btn = document.getElementById("identifyBtn");
@@ -502,7 +631,7 @@
       const base64Data = pendingPhotoData.split(",")[1];
       btn.disabled = true;
       btn.textContent = "Identifying...";
-      statusEl.textContent = "Scanning band and looking up blend details...";
+      statusEl.textContent = "Scanning band and looking up blend & flavor hints...";
       statusEl.className = "ai-status";
 
       try {
@@ -514,7 +643,7 @@
             contents: [{
               parts: [
                 {
-                  text: "Identify the cigar in this photo. Return ONLY a JSON object with these exact keys (use empty string if unknown): brand, name, manufacturer, origin, wrapper, binder, filler."
+                  text: "Identify the cigar in this photo. Return ONLY a JSON object with these exact keys: brand (string), name (string), manufacturer (string), origin (string), wrapper (string), binder (string), filler (string), flavor_hints (array of up to 5 short tasting note strings)."
                 },
                 {
                   inline_data: {
@@ -547,7 +676,21 @@
         if (data.binder) document.getElementById("binder").value = data.binder;
         if (data.filler) document.getElementById("filler").value = data.filler;
 
-        statusEl.textContent = "Fields auto-filled! Please double-check the details before saving.";
+        let hintsAdded = 0;
+        if (Array.isArray(data.flavor_hints)) {
+          data.flavor_hints.forEach(h => {
+            const clean = String(h || "").trim();
+            if (!clean) return;
+            if (!availableFlavors.includes(clean)) availableFlavors.push(clean);
+            selectedFlavors.add(clean);
+            hintsAdded++;
+          });
+          renderFlavorPicker();
+        }
+
+        statusEl.textContent = hintsAdded
+          ? `Auto-filled cigar details + ${hintsAdded} flavor hint(s). Review before saving.`
+          : "Fields auto-filled! Please double-check the details before saving.";
         statusEl.className = "ai-status";
       } catch (err) {
         statusEl.textContent = "Could not identify cigar: " + err.message;
@@ -593,6 +736,8 @@
       unsubscribe = onSnapshot(q, (snapshot) => {
         entries = snapshot.docs.map(d => ({ docId: d.id, ...d.data() }));
         updateStats();
+        syncYearOptions();
+        updateBackupReminder();
         renderEntries();
       });
     }
@@ -816,10 +961,19 @@
 
     window.renderEntries = function() {
       const q = document.getElementById("search").value.toLowerCase().trim();
+      const minRatingRaw = document.getElementById("minRating").value;
+      const minRating = minRatingRaw !== "" ? Number(minRatingRaw) : 0;
+      const boxOnly = document.getElementById("boxOnly").checked;
       const sort = document.getElementById("sort").value;
+      const yearFilter = document.getElementById("top10Year").value;
       const container = document.getElementById("entries");
 
       let filtered = entries.filter(e => {
+        if (boxOnly && !e.boxWorthy) return false;
+        if (minRating > 0 && Number(e.rating || 0) < minRating) return false;
+        if (viewMode === "top10" && yearFilter !== "all") {
+          if ((e.date || "").slice(0, 4) !== yearFilter) return false;
+        }
         if (!q) return true;
         const flavorText = Array.isArray(e.flavors) ? e.flavors.join(" ") : "";
         return [
@@ -828,16 +982,27 @@
         ].some(v => (v || "").toLowerCase().includes(q));
       });
 
-      if (sort === "newest") filtered.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-      if (sort === "highest") filtered.sort((a, b) => (b.rating || 0) - (a.rating || 0));
-      if (sort === "brand") filtered.sort((a, b) => (a.brand || "").localeCompare(b.brand || ""));
+      if (viewMode === "top10") {
+        filtered = filtered
+          .filter(e => e.rating !== null && e.rating !== undefined)
+          .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
+          .slice(0, 10);
+      } else {
+        if (sort === "newest") filtered.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        if (sort === "highest") filtered.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+        if (sort === "brand") filtered.sort((a, b) => (a.brand || "").localeCompare(b.brand || ""));
+      }
 
       if (!filtered.length) {
-        container.innerHTML = `<div class="empty">No cigars found. Log your first smoke above!</div>`;
+        container.innerHTML = `<div class="empty">${
+          viewMode === "top10"
+            ? "No rated cigars match this Top 10 filter."
+            : "No cigars found. Log your first smoke above!"
+        }</div>`;
         return;
       }
 
-      container.innerHTML = filtered.map(e => {
+      container.innerHTML = filtered.map((e, idx) => {
         const hasBlend = e.wrapper || e.binder || e.filler;
         return `
         <article class="entry">
@@ -846,6 +1011,7 @@
             <div class="entry-top">
               <div>
                 <div class="entry-title">
+                  ${viewMode === "top10" ? `<span class="rank-badge">#${idx + 1}</span>` : ""}
                   <span class="entry-brand">${escapeHtml(e.brand)}</span> — ${escapeHtml(e.name)}
                 </div>
                 ${e.manufacturer ? `<div class="entry-mfg">by ${escapeHtml(e.manufacturer)}</div>` : ""}
@@ -900,6 +1066,10 @@
       a.download = `cigar-journal-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
+
+      localStorage.setItem(LAST_BACKUP_STORAGE, String(Date.now()));
+      localStorage.setItem(LAST_BACKUP_COUNT_STORAGE, String(entries.length));
+      updateBackupReminder();
     };
 
     updateSliders();

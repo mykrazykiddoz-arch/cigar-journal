@@ -152,6 +152,18 @@
       border: 1px solid var(--border);
     }
     .photo-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .fallback-search-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .fallback-search-row input {
+      flex: 1;
+      min-width: 210px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
     .ai-status {
       font-size: 0.83rem;
       color: var(--accent);
@@ -348,7 +360,7 @@
       <section id="formCard" class="card">
         <h2 id="formHeading">Log a New Cigar</h2>
 
-        <!-- TOP BAND / CIGAR PHOTO + AI IDENTIFY -->
+        <!-- TOP BAND / CIGAR PHOTO + FALLBACK SEARCH -->
         <div class="photo-top-box">
           <label for="photo">Band / Cigar Photo (Start Here for Auto-Fill)</label>
           <input type="file" id="photo" accept="image/*" style="width:100%; margin-top:6px;" />
@@ -358,6 +370,16 @@
               <button type="button" id="identifyBtn" class="btn-primary btn-small" onclick="identifyCigarFromPhoto()">Identify from Photo</button>
               <button type="button" class="btn-danger" onclick="removeSelectedPhoto()">Remove Photo</button>
             </div>
+          </div>
+
+          <div class="fallback-search-row">
+            <input
+              type="text"
+              id="aiHintQuery"
+              placeholder="Photo didn't match? Type cigar name/brand hint (e.g., Oliva Serie V Melanio)..."
+              onkeydown="if(event.key==='Enter'){event.preventDefault();identifyCigarFromPhoto();}"
+            />
+            <button type="button" id="searchHintBtn" class="btn-small" onclick="identifyCigarFromPhoto()">Identify / Search</button>
           </div>
           <div id="aiStatus" class="ai-status"></div>
         </div>
@@ -531,7 +553,7 @@
     let selectedFlavors = new Set();
     let editingDocId = null;
     let pendingPhotoData = null;
-    let viewMode = "all"; // "all" | "top10"
+    let viewMode = "all";
 
     document.getElementById("date").valueAsDate = new Date();
 
@@ -610,10 +632,12 @@
       document.getElementById("aiKeyStatus").className = "ai-status";
     };
 
-    // --- Identify Cigar + Flavor Hints from Photo ---
+    // --- Identify Cigar + Flavor Hints from Photo and/or Text Hint ---
     window.identifyCigarFromPhoto = async function() {
       const statusEl = document.getElementById("aiStatus");
-      const btn = document.getElementById("identifyBtn");
+      const identifyBtn = document.getElementById("identifyBtn");
+      const searchBtn = document.getElementById("searchHintBtn");
+      const hint = document.getElementById("aiHintQuery").value.trim();
       const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE);
 
       if (!apiKey) {
@@ -622,17 +646,38 @@
         document.getElementById("aiDrawer").classList.remove("hidden");
         return;
       }
-      if (!pendingPhotoData) {
-        statusEl.textContent = "Please select a photo first.";
+      if (!pendingPhotoData && !hint) {
+        statusEl.textContent = "Select a photo or type a cigar name/brand hint first.";
         statusEl.className = "ai-status error";
         return;
       }
 
-      const base64Data = pendingPhotoData.split(",")[1];
-      btn.disabled = true;
-      btn.textContent = "Identifying...";
-      statusEl.textContent = "Scanning band and looking up blend & flavor hints...";
+      identifyBtn.disabled = true;
+      searchBtn.disabled = true;
+      identifyBtn.textContent = "Identifying...";
+      statusEl.textContent = pendingPhotoData && hint
+        ? "Scanning band with your text hint..."
+        : pendingPhotoData
+          ? "Scanning band and looking up blend & flavor hints..."
+          : "Searching cigar blend & flavor hints...";
       statusEl.className = "ai-status";
+
+      const parts = [
+        {
+          text: hint
+            ? `Identify this cigar using the optional photo and this text hint: "${hint}". Return ONLY a JSON object with these exact keys: brand (string), name (string), manufacturer (string), origin (string), wrapper (string), binder (string), filler (string), flavor_hints (array of up to 5 short tasting note strings).`
+            : "Identify the cigar in this photo. Return ONLY a JSON object with these exact keys: brand (string), name (string), manufacturer (string), origin (string), wrapper (string), binder (string), filler (string), flavor_hints (array of up to 5 short tasting note strings)."
+        }
+      ];
+
+      if (pendingPhotoData) {
+        parts.push({
+          inline_data: {
+            mime_type: "image/jpeg",
+            data: pendingPhotoData.split(",")[1]
+          }
+        });
+      }
 
       try {
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -640,22 +685,8 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            contents: [{
-              parts: [
-                {
-                  text: "Identify the cigar in this photo. Return ONLY a JSON object with these exact keys: brand (string), name (string), manufacturer (string), origin (string), wrapper (string), binder (string), filler (string), flavor_hints (array of up to 5 short tasting note strings)."
-                },
-                {
-                  inline_data: {
-                    mime_type: "image/jpeg",
-                    data: base64Data
-                  }
-                }
-              ]
-            }],
-            generationConfig: {
-              responseMimeType: "application/json"
-            }
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: "application/json" }
           })
         });
 
@@ -696,8 +727,9 @@
         statusEl.textContent = "Could not identify cigar: " + err.message;
         statusEl.className = "ai-status error";
       } finally {
-        btn.disabled = false;
-        btn.textContent = "Identify from Photo";
+        identifyBtn.disabled = false;
+        searchBtn.disabled = false;
+        identifyBtn.textContent = "Identify from Photo";
       }
     };
 
@@ -837,6 +869,7 @@
 
     function resetFormState() {
       document.getElementById("cigarForm").reset();
+      document.getElementById("aiHintQuery").value = "";
       editingDocId = null;
       pendingPhotoData = null;
       showPhotoPreview(null);
@@ -880,6 +913,7 @@
       updateSliders();
 
       document.getElementById("photo").value = "";
+      document.getElementById("aiHintQuery").value = "";
       document.getElementById("aiStatus").textContent = "";
       pendingPhotoData = entry.photo || null;
       showPhotoPreview(pendingPhotoData);

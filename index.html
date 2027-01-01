@@ -135,7 +135,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 14px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     .photo-preview-wrap {
       display: flex;
@@ -214,9 +214,11 @@
     .toolbar {
       display: flex;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
       flex-wrap: wrap;
       align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
     }
     .toolbar input[type="text"] { flex: 1; min-width: 220px; }
     .toolbar input[type="number"] { width: 120px; }
@@ -224,7 +226,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      background: var(--surface);
+      background: #ffffff;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 9px 12px;
@@ -360,7 +362,7 @@
       <section id="formCard" class="card">
         <h2 id="formHeading">Log a New Cigar</h2>
 
-        <!-- TOP BAND / CIGAR PHOTO + FALLBACK SEARCH -->
+        <!-- TOP BAND / CIGAR PHOTO + FALLBACK AI SEARCH -->
         <div class="photo-top-box">
           <label for="photo">Band / Cigar Photo (Start Here for Auto-Fill)</label>
           <input type="file" id="photo" accept="image/*" style="width:100%; margin-top:6px;" />
@@ -382,6 +384,21 @@
             <button type="button" id="searchHintBtn" class="btn-small" onclick="identifyCigarFromPhoto()">Identify / Search</button>
           </div>
           <div id="aiStatus" class="ai-status"></div>
+        </div>
+
+        <!-- SEARCH LOGGED CIGARS + BOX-WORTHY + MIN RATING FILTERS -->
+        <div class="toolbar">
+          <input type="text" id="search" placeholder="Search brand, name, manufacturer, wrapper, binder, filler, origin, flavors..." oninput="renderEntries()" />
+          <input type="number" id="minRating" min="0" max="100" placeholder="Min score" oninput="renderEntries()" />
+          <label class="filter-check">
+            <input type="checkbox" id="boxOnly" onchange="renderEntries()" />
+            Box-Worthy
+          </label>
+          <select id="sort" onchange="renderEntries()">
+            <option value="newest">Sort: Newest First</option>
+            <option value="highest">Sort: Highest Rated</option>
+            <option value="brand">Sort: Brand (A–Z)</option>
+          </select>
         </div>
 
         <form id="cigarForm">
@@ -484,21 +501,6 @@
           </div>
         </form>
       </section>
-
-      <!-- SEARCH + BOX-WORTHY + MIN RATING FILTERS -->
-      <div class="toolbar">
-        <input type="text" id="search" placeholder="Search brand, name, manufacturer, wrapper, binder, filler, origin, flavors..." oninput="renderEntries()" />
-        <input type="number" id="minRating" min="0" max="100" placeholder="Min score" oninput="renderEntries()" />
-        <label class="filter-check">
-          <input type="checkbox" id="boxOnly" onchange="renderEntries()" />
-          Box-Worthy
-        </label>
-        <select id="sort" onchange="renderEntries()">
-          <option value="newest">Sort: Newest First</option>
-          <option value="highest">Sort: Highest Rated</option>
-          <option value="brand">Sort: Brand (A–Z)</option>
-        </select>
-      </div>
 
       <!-- VIEW MODE: ALL ENTRIES VS TOP 10 -->
       <div class="view-bar">
@@ -680,434 +682,4 @@
       }
 
       try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: "application/json" }
-          })
-        });
-
-        if (!response.ok) {
-          throw new Error(`API error (${response.status}). Check your Gemini API key.`);
-        }
-
-        const result = await response.json();
-        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawText) throw new Error("No response received from Gemini.");
-
-        const data = JSON.parse(rawText);
-        if (data.brand) document.getElementById("brand").value = data.brand;
-        if (data.name) document.getElementById("name").value = data.name;
-        if (data.manufacturer) document.getElementById("manufacturer").value = data.manufacturer;
-        if (data.origin) document.getElementById("origin").value = data.origin;
-        if (data.wrapper) document.getElementById("wrapper").value = data.wrapper;
-        if (data.binder) document.getElementById("binder").value = data.binder;
-        if (data.filler) document.getElementById("filler").value = data.filler;
-
-        let hintsAdded = 0;
-        if (Array.isArray(data.flavor_hints)) {
-          data.flavor_hints.forEach(h => {
-            const clean = String(h || "").trim();
-            if (!clean) return;
-            if (!availableFlavors.includes(clean)) availableFlavors.push(clean);
-            selectedFlavors.add(clean);
-            hintsAdded++;
-          });
-          renderFlavorPicker();
-        }
-
-        statusEl.textContent = hintsAdded
-          ? `Auto-filled cigar details + ${hintsAdded} flavor hint(s). Review before saving.`
-          : "Fields auto-filled! Please double-check the details before saving.";
-        statusEl.className = "ai-status";
-      } catch (err) {
-        statusEl.textContent = "Could not identify cigar: " + err.message;
-        statusEl.className = "ai-status error";
-      } finally {
-        identifyBtn.disabled = false;
-        searchBtn.disabled = false;
-        identifyBtn.textContent = "Identify from Photo";
-      }
-    };
-
-    // --- Auth state listener ---
-    onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      if (user) {
-        document.getElementById("loginView").classList.add("hidden");
-        document.getElementById("appView").classList.remove("hidden");
-        startRealtimeSync(user.uid);
-      } else {
-        if (unsubscribe) unsubscribe();
-        entries = [];
-        document.getElementById("appView").classList.add("hidden");
-        document.getElementById("loginView").classList.remove("hidden");
-      }
-    });
-
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = document.getElementById("loginEmail").value.trim();
-      const password = document.getElementById("loginPassword").value;
-      const errEl = document.getElementById("loginError");
-      errEl.textContent = "";
-      try {
-        await signInWithEmailAndPassword(auth, email, password);
-      } catch (err) {
-        errEl.textContent = "Sign-in failed. Check your email and password.";
-      }
-    });
-
-    window.signOutUser = () => signOut(auth);
-
-    function startRealtimeSync(uid) {
-      const q = query(collection(db, "users", uid, "cigars"), orderBy("createdAt", "desc"));
-      unsubscribe = onSnapshot(q, (snapshot) => {
-        entries = snapshot.docs.map(d => ({ docId: d.id, ...d.data() }));
-        updateStats();
-        syncYearOptions();
-        updateBackupReminder();
-        renderEntries();
-      });
-    }
-
-    document.getElementById("photo").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      pendingPhotoData = await readPhotoAsDataUrl(file);
-      showPhotoPreview(pendingPhotoData);
-      document.getElementById("aiStatus").textContent = "";
-    });
-
-    function showPhotoPreview(dataUrl) {
-      const wrap = document.getElementById("photoPreviewWrap");
-      const img = document.getElementById("photoPreview");
-      if (dataUrl) {
-        img.src = dataUrl;
-        wrap.classList.remove("hidden");
-      } else {
-        img.src = "";
-        wrap.classList.add("hidden");
-      }
-    }
-
-    window.removeSelectedPhoto = function() {
-      pendingPhotoData = null;
-      document.getElementById("photo").value = "";
-      document.getElementById("aiStatus").textContent = "";
-      showPhotoPreview(null);
-    };
-
-    window.updateSliders = function() {
-      const d = document.getElementById("drawRating").value;
-      const b = document.getElementById("burnRating").value;
-      document.getElementById("drawLabel").textContent = `${d} — ${DRAW_LABELS[d]}`;
-      document.getElementById("drawVal").textContent = `${d}/5`;
-      document.getElementById("burnLabel").textContent = `${b} — ${BURN_LABELS[b]}`;
-      document.getElementById("burnVal").textContent = `${b}/5`;
-    };
-
-    function renderFlavorPicker() {
-      const picker = document.getElementById("flavorPicker");
-      picker.innerHTML = availableFlavors.map(f => {
-        const active = selectedFlavors.has(f) ? "active" : "";
-        return `<button type="button" class="flavor-chip ${active}" onclick="toggleFlavor('${escapeJs(f)}')">${escapeHtml(f)}</button>`;
-      }).join("");
-    }
-
-    window.toggleFlavor = function(flavor) {
-      if (selectedFlavors.has(flavor)) selectedFlavors.delete(flavor);
-      else selectedFlavors.add(flavor);
-      renderFlavorPicker();
-    };
-
-    window.addCustomFlavor = function() {
-      const input = document.getElementById("customFlavor");
-      const val = input.value.trim();
-      if (!val) return;
-      if (!availableFlavors.includes(val)) availableFlavors.push(val);
-      selectedFlavors.add(val);
-      input.value = "";
-      renderFlavorPicker();
-    };
-
-    function updateStats() {
-      const count = entries.length;
-      const rated = entries.filter(e => e.rating);
-      const avg = rated.length
-        ? (rated.reduce((s, e) => s + Number(e.rating), 0) / rated.length).toFixed(1)
-        : "—";
-      document.getElementById("stats").textContent =
-        `${count} cigar${count === 1 ? "" : "s"} synced • Avg Rating: ${avg}`;
-    }
-
-    function readPhotoAsDataUrl(file) {
-      return new Promise((resolve) => {
-        if (!file) return resolve(null);
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement("canvas");
-            const max = 500;
-            let w = img.width, h = img.height;
-            if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
-            else if (h > max) { w = Math.round(w * max / h); h = max; }
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", 0.72));
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function resetFormState() {
-      document.getElementById("cigarForm").reset();
-      document.getElementById("aiHintQuery").value = "";
-      editingDocId = null;
-      pendingPhotoData = null;
-      showPhotoPreview(null);
-      document.getElementById("aiStatus").textContent = "";
-      selectedFlavors.clear();
-      availableFlavors = [...PRESET_FLAVORS];
-      renderFlavorPicker();
-      document.getElementById("date").valueAsDate = new Date();
-      document.getElementById("drawRating").value = 4;
-      document.getElementById("burnRating").value = 4;
-      updateSliders();
-      document.getElementById("formHeading").textContent = "Log a New Cigar";
-      document.getElementById("saveBtn").textContent = "Save Entry";
-      document.getElementById("cancelEditBtn").classList.add("hidden");
-      document.getElementById("formCard").classList.remove("editing");
-    }
-
-    window.cancelEdit = resetFormState;
-
-    window.editEntry = function(docId) {
-      const entry = entries.find(e => e.docId === docId);
-      if (!entry) return;
-
-      editingDocId = docId;
-      document.getElementById("date").value = entry.date || "";
-      document.getElementById("brand").value = entry.brand || "";
-      document.getElementById("name").value = entry.name || "";
-      document.getElementById("manufacturer").value = entry.manufacturer || "";
-      document.getElementById("origin").value = entry.origin || "";
-      document.getElementById("vitola").value = entry.vitola || "";
-      document.getElementById("wrapper").value = entry.wrapper || "";
-      document.getElementById("binder").value = entry.binder || "";
-      document.getElementById("filler").value = entry.filler || "";
-      document.getElementById("pairing").value = entry.pairing || "";
-      document.getElementById("rating").value = entry.rating ?? "";
-      document.getElementById("price").value = entry.price ?? "";
-      document.getElementById("drawRating").value = entry.drawRating || 4;
-      document.getElementById("burnRating").value = entry.burnRating || 4;
-      document.getElementById("boxWorthy").checked = Boolean(entry.boxWorthy);
-      document.getElementById("notes").value = entry.notes || "";
-      updateSliders();
-
-      document.getElementById("photo").value = "";
-      document.getElementById("aiHintQuery").value = "";
-      document.getElementById("aiStatus").textContent = "";
-      pendingPhotoData = entry.photo || null;
-      showPhotoPreview(pendingPhotoData);
-
-      availableFlavors = [...PRESET_FLAVORS];
-      selectedFlavors.clear();
-      if (Array.isArray(entry.flavors)) {
-        entry.flavors.forEach(f => {
-          if (!availableFlavors.includes(f)) availableFlavors.push(f);
-          selectedFlavors.add(f);
-        });
-      }
-      renderFlavorPicker();
-
-      document.getElementById("formHeading").textContent = `Editing: ${entry.brand} — ${entry.name}`;
-      document.getElementById("saveBtn").textContent = "Update Entry";
-      document.getElementById("cancelEditBtn").classList.remove("hidden");
-      document.getElementById("formCard").classList.add("editing");
-      document.getElementById("formCard").scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-
-    document.getElementById("cigarForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!currentUser) return;
-      const btn = document.getElementById("saveBtn");
-      btn.disabled = true;
-      btn.textContent = editingDocId ? "Updating..." : "Saving...";
-
-      const entryData = {
-        date: document.getElementById("date").value,
-        brand: document.getElementById("brand").value.trim(),
-        name: document.getElementById("name").value.trim(),
-        manufacturer: document.getElementById("manufacturer").value.trim(),
-        origin: document.getElementById("origin").value.trim(),
-        vitola: document.getElementById("vitola").value.trim(),
-        wrapper: document.getElementById("wrapper").value.trim(),
-        binder: document.getElementById("binder").value.trim(),
-        filler: document.getElementById("filler").value.trim(),
-        pairing: document.getElementById("pairing").value.trim(),
-        rating: document.getElementById("rating").value ? Number(document.getElementById("rating").value) : null,
-        drawRating: Number(document.getElementById("drawRating").value),
-        burnRating: Number(document.getElementById("burnRating").value),
-        price: document.getElementById("price").value ? Number(document.getElementById("price").value) : null,
-        boxWorthy: document.getElementById("boxWorthy").checked,
-        flavors: Array.from(selectedFlavors),
-        notes: document.getElementById("notes").value.trim(),
-        photo: pendingPhotoData || null
-      };
-
-      try {
-        if (editingDocId) {
-          await updateDoc(doc(db, "users", currentUser.uid, "cigars", editingDocId), entryData);
-        } else {
-          entryData.createdAt = Date.now();
-          await addDoc(collection(db, "users", currentUser.uid, "cigars"), entryData);
-        }
-        resetFormState();
-      } catch (err) {
-        alert("Could not save entry: " + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = editingDocId ? "Update Entry" : "Save Entry";
-      }
-    });
-
-    window.deleteEntry = async function(docId) {
-      if (!currentUser || !confirm("Delete this cigar entry?")) return;
-      if (editingDocId === docId) resetFormState();
-      await deleteDoc(doc(db, "users", currentUser.uid, "cigars", docId));
-    };
-
-    function escapeHtml(str) {
-      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-
-    function escapeJs(str) {
-      return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-    }
-
-    window.renderEntries = function() {
-      const q = document.getElementById("search").value.toLowerCase().trim();
-      const minRatingRaw = document.getElementById("minRating").value;
-      const minRating = minRatingRaw !== "" ? Number(minRatingRaw) : 0;
-      const boxOnly = document.getElementById("boxOnly").checked;
-      const sort = document.getElementById("sort").value;
-      const yearFilter = document.getElementById("top10Year").value;
-      const container = document.getElementById("entries");
-
-      let filtered = entries.filter(e => {
-        if (boxOnly && !e.boxWorthy) return false;
-        if (minRating > 0 && Number(e.rating || 0) < minRating) return false;
-        if (viewMode === "top10" && yearFilter !== "all") {
-          if ((e.date || "").slice(0, 4) !== yearFilter) return false;
-        }
-        if (!q) return true;
-        const flavorText = Array.isArray(e.flavors) ? e.flavors.join(" ") : "";
-        return [
-          e.brand, e.name, e.manufacturer, e.origin, e.vitola,
-          e.wrapper, e.binder, e.filler, e.pairing, e.notes, flavorText
-        ].some(v => (v || "").toLowerCase().includes(q));
-      });
-
-      if (viewMode === "top10") {
-        filtered = filtered
-          .filter(e => e.rating !== null && e.rating !== undefined)
-          .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
-          .slice(0, 10);
-      } else {
-        if (sort === "newest") filtered.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-        if (sort === "highest") filtered.sort((a, b) => (b.rating || 0) - (a.rating || 0));
-        if (sort === "brand") filtered.sort((a, b) => (a.brand || "").localeCompare(b.brand || ""));
-      }
-
-      if (!filtered.length) {
-        container.innerHTML = `<div class="empty">${
-          viewMode === "top10"
-            ? "No rated cigars match this Top 10 filter."
-            : "No cigars found. Log your first smoke above!"
-        }</div>`;
-        return;
-      }
-
-      container.innerHTML = filtered.map((e, idx) => {
-        const hasBlend = e.wrapper || e.binder || e.filler;
-        return `
-        <article class="entry">
-          ${e.photo ? `<img class="entry-photo" src="${e.photo}" alt="${escapeHtml(e.brand)} band" />` : ""}
-          <div class="entry-body">
-            <div class="entry-top">
-              <div>
-                <div class="entry-title">
-                  ${viewMode === "top10" ? `<span class="rank-badge">#${idx + 1}</span>` : ""}
-                  <span class="entry-brand">${escapeHtml(e.brand)}</span> — ${escapeHtml(e.name)}
-                </div>
-                ${e.manufacturer ? `<div class="entry-mfg">by ${escapeHtml(e.manufacturer)}</div>` : ""}
-              </div>
-              ${e.rating ? `<span class="score-badge">${e.rating} / 100</span>` : ""}
-            </div>
-            <div class="meta">
-              ${e.date ? `<span>📅 ${escapeHtml(e.date)}</span>` : ""}
-              ${e.origin ? `<span>🌍 ${escapeHtml(e.origin)}</span>` : ""}
-              ${e.vitola ? `<span>📏 ${escapeHtml(e.vitola)}</span>` : ""}
-              ${e.price !== null && e.price !== undefined ? `<span>💵 $${Number(e.price).toFixed(2)}</span>` : ""}
-            </div>
-            ${hasBlend ? `
-              <div class="blend-box">
-                ${e.wrapper ? `<span><strong>Wrapper:</strong> ${escapeHtml(e.wrapper)}</span>` : ""}
-                ${e.binder ? `<span><strong>Binder:</strong> ${escapeHtml(e.binder)}</span>` : ""}
-                ${e.filler ? `<span><strong>Filler:</strong> ${escapeHtml(e.filler)}</span>` : ""}
-              </div>
-            ` : ""}
-            ${(e.drawRating || e.burnRating) ? `
-              <div class="mechanics-row">
-                ${e.drawRating ? `<span class="mech-pill">Draw: <span>${e.drawRating}/5</span> (${DRAW_LABELS[e.drawRating] || ""})</span>` : ""}
-                ${e.burnRating ? `<span class="mech-pill">Burn: <span>${e.burnRating}/5</span> (${BURN_LABELS[e.burnRating] || ""})</span>` : ""}
-              </div>
-            ` : ""}
-            ${(Array.isArray(e.flavors) && e.flavors.length) ? `
-              <div class="entry-flavors">
-                ${e.flavors.map(f => `<span class="flavor-badge">${escapeHtml(f)}</span>`).join("")}
-              </div>
-            ` : ""}
-            ${e.notes ? `<div class="notes">${escapeHtml(e.notes)}</div>` : ""}
-            <div class="tags">
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                ${e.pairing ? `<span class="pill">Paired with: ${escapeHtml(e.pairing)}</span>` : ""}
-                ${e.boxWorthy ? `<span class="pill buy">✓ Box-Worthy</span>` : ""}
-              </div>
-              <div class="entry-buttons">
-                <button class="btn-small" onclick="editEntry('${e.docId}')">Edit</button>
-                <button class="btn-danger" onclick="deleteEntry('${e.docId}')">Delete</button>
-              </div>
-            </div>
-          </div>
-        </article>
-      `}).join("");
-    };
-
-    window.exportData = function() {
-      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `cigar-journal-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-
-      localStorage.setItem(LAST_BACKUP_STORAGE, String(Date.now()));
-      localStorage.setItem(LAST_BACKUP_COUNT_STORAGE, String(entries.length));
-      updateBackupReminder();
-    };
-
-    updateSliders();
-    renderFlavorPicker();
-  </script>
-</body>
-</html>
+        const endpoint = `

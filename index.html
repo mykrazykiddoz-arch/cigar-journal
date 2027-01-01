@@ -58,6 +58,7 @@
     }
 
     button:hover, .btn:hover { background: #d5e2ee; border-color: var(--accent); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
     .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
     .btn-small { padding: 5px 10px; font-size: 0.8rem; }
@@ -111,20 +112,45 @@
 
     textarea { min-height: 80px; resize: vertical; }
 
-    /* Photo preview */
+    /* Photo preview & AI button */
     .photo-preview-wrap {
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-top: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
     }
     .photo-preview {
-      width: 64px;
-      height: 64px;
+      width: 68px;
+      height: 68px;
       object-fit: cover;
       border-radius: 8px;
       border: 1px solid var(--border);
     }
+    .photo-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ai-status {
+      font-size: 0.82rem;
+      color: var(--accent);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+    .ai-status.error { color: var(--danger); }
+
+    /* AI Key Drawer */
+    .ai-drawer {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .ai-drawer p { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+    .ai-drawer-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ai-drawer-row input { flex: 1; min-width: 220px; }
 
     .slider-wrap { background: #ffffff; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
     .slider-header { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; color: var(--text); }
@@ -241,10 +267,22 @@
           <p id="stats">Syncing...</p>
         </div>
         <div class="header-actions">
+          <button type="button" onclick="toggleAiDrawer()">AI Key</button>
           <button onclick="exportData()">Export Backup</button>
           <button onclick="signOutUser()">Sign Out</button>
         </div>
       </header>
+
+      <!-- LOCAL GEMINI API KEY SETTINGS DRAWER -->
+      <section id="aiDrawer" class="ai-drawer hidden">
+        <p><strong>Gemini API Key (Stored locally on this device only):</strong> Used for the "Identify from Photo" button. Never uploaded to GitHub or Firebase. Get a free key at <a href="https://aistudio.google.com/" target="_blank" style="color:var(--accent);">aistudio.google.com</a>.</p>
+        <div class="ai-drawer-row">
+          <input type="password" id="geminiKeyInput" placeholder="Paste your Gemini API key (AIza...)" />
+          <button type="button" class="btn-primary" onclick="saveAiKey()">Save Key</button>
+          <button type="button" class="btn-danger" onclick="clearAiKey()">Clear</button>
+        </div>
+        <div id="aiKeyStatus" class="ai-status"></div>
+      </section>
 
       <section id="formCard" class="card">
         <h2 id="formHeading">Log a New Cigar</h2>
@@ -299,13 +337,17 @@
               <input type="number" id="price" step="0.01" min="0" placeholder="14.50" />
             </div>
 
-            <div class="form-group">
+            <div class="form-group full">
               <label for="photo">Band / Cigar Photo</label>
               <input type="file" id="photo" accept="image/*" />
               <div id="photoPreviewWrap" class="photo-preview-wrap hidden">
                 <img id="photoPreview" class="photo-preview" src="" alt="Preview" />
-                <button type="button" class="btn-danger" onclick="removeSelectedPhoto()">Remove Photo</button>
+                <div class="photo-actions">
+                  <button type="button" id="identifyBtn" class="btn-primary btn-small" onclick="identifyCigarFromPhoto()">Identify from Photo</button>
+                  <button type="button" class="btn-danger" onclick="removeSelectedPhoto()">Remove Photo</button>
+                </div>
               </div>
+              <div id="aiStatus" class="ai-status"></div>
             </div>
 
             <div class="form-group">
@@ -377,7 +419,7 @@
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    const firebaseConfig = {
+   const firebaseConfig = {
   apiKey: "AIzaSyCdLcOGJldqj0ztIvY7GgrhvEZ2ego7V9A",
   authDomain: "cigar-journal-25cd1.firebaseapp.com",
   projectId: "cigar-journal-25cd1",
@@ -390,6 +432,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    const GEMINI_KEY_STORAGE = "humidor_log_gemini_key";
     const PRESET_FLAVORS = [
       "Cedar", "Cocoa", "Pepper", "Leather", "Coffee", "Earth",
       "Cream", "Nutty", "Sweet", "Spice", "Toast", "Dried Fruit",
@@ -404,11 +447,118 @@
     let availableFlavors = [...PRESET_FLAVORS];
     let selectedFlavors = new Set();
     let editingDocId = null;
-    let pendingPhotoData = null; // holds current preview/existing photo base64
+    let pendingPhotoData = null;
 
     document.getElementById("date").valueAsDate = new Date();
 
-    // Auth state listener
+    // --- Local AI Key Drawer ---
+    window.toggleAiDrawer = function() {
+      const drawer = document.getElementById("aiDrawer");
+      drawer.classList.toggle("hidden");
+      const saved = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+      document.getElementById("geminiKeyInput").value = saved;
+      document.getElementById("aiKeyStatus").textContent = saved ? "Key is saved on this device." : "";
+      document.getElementById("aiKeyStatus").className = "ai-status";
+    };
+
+    window.saveAiKey = function() {
+      const val = document.getElementById("geminiKeyInput").value.trim();
+      const status = document.getElementById("aiKeyStatus");
+      if (!val) {
+        status.textContent = "Please paste a valid API key first.";
+        status.className = "ai-status error";
+        return;
+      }
+      localStorage.setItem(GEMINI_KEY_STORAGE, val);
+      status.textContent = "Saved locally on this device!";
+      status.className = "ai-status";
+    };
+
+    window.clearAiKey = function() {
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+      document.getElementById("geminiKeyInput").value = "";
+      document.getElementById("aiKeyStatus").textContent = "Key removed from this device.";
+      document.getElementById("aiKeyStatus").className = "ai-status";
+    };
+
+    // --- Identify Cigar from Photo using Gemini API ---
+    window.identifyCigarFromPhoto = async function() {
+      const statusEl = document.getElementById("aiStatus");
+      const btn = document.getElementById("identifyBtn");
+      const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE);
+
+      if (!apiKey) {
+        statusEl.textContent = "Please add your Gemini API key first (click 'AI Key' at the top).";
+        statusEl.className = "ai-status error";
+        document.getElementById("aiDrawer").classList.remove("hidden");
+        return;
+      }
+      if (!pendingPhotoData) {
+        statusEl.textContent = "Please select a photo first.";
+        statusEl.className = "ai-status error";
+        return;
+      }
+
+      const base64Data = pendingPhotoData.split(",")[1];
+      btn.disabled = true;
+      btn.textContent = "Identifying...";
+      statusEl.textContent = "Scanning band and looking up blend details...";
+      statusEl.className = "ai-status";
+
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                {
+                  text: "Identify the cigar in this photo. Return ONLY a JSON object with these exact keys (use empty string if unknown): brand, name, manufacturer, origin, wrapper, binder, filler."
+                },
+                {
+                  inline_data: {
+                    mime_type: "image/jpeg",
+                    data: base64Data
+                  }
+                }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: "application/json"
+            }
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`API error (${response.status}). Check your Gemini API key.`);
+        }
+
+        const result = await response.json();
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error("No response received from Gemini.");
+
+        const data = JSON.parse(rawText);
+        if (data.brand) document.getElementById("brand").value = data.brand;
+        if (data.name) document.getElementById("name").value = data.name;
+        if (data.manufacturer) document.getElementById("manufacturer").value = data.manufacturer;
+        if (data.origin) document.getElementById("origin").value = data.origin;
+        if (data.wrapper) document.getElementById("wrapper").value = data.wrapper;
+        if (data.binder) document.getElementById("binder").value = data.binder;
+        if (data.filler) document.getElementById("filler").value = data.filler;
+
+        statusEl.textContent = "Fields auto-filled! Please double-check the details before saving.";
+        statusEl.className = "ai-status";
+      } catch (err) {
+        statusEl.textContent = "Could not identify cigar: " + err.message;
+        statusEl.className = "ai-status error";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Identify from Photo";
+      }
+    };
+
+    // --- Auth state listener ---
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
       if (user) {
@@ -423,7 +573,6 @@
       }
     });
 
-    // Sign in
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const email = document.getElementById("loginEmail").value.trim();
@@ -448,12 +597,12 @@
       });
     }
 
-    // Live preview when choosing a photo
     document.getElementById("photo").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       pendingPhotoData = await readPhotoAsDataUrl(file);
       showPhotoPreview(pendingPhotoData);
+      document.getElementById("aiStatus").textContent = "";
     });
 
     function showPhotoPreview(dataUrl) {
@@ -471,6 +620,7 @@
     window.removeSelectedPhoto = function() {
       pendingPhotoData = null;
       document.getElementById("photo").value = "";
+      document.getElementById("aiStatus").textContent = "";
       showPhotoPreview(null);
     };
 
@@ -545,6 +695,7 @@
       editingDocId = null;
       pendingPhotoData = null;
       showPhotoPreview(null);
+      document.getElementById("aiStatus").textContent = "";
       selectedFlavors.clear();
       availableFlavors = [...PRESET_FLAVORS];
       renderFlavorPicker();
@@ -583,12 +734,11 @@
       document.getElementById("notes").value = entry.notes || "";
       updateSliders();
 
-      // Photo
       document.getElementById("photo").value = "";
+      document.getElementById("aiStatus").textContent = "";
       pendingPhotoData = entry.photo || null;
       showPhotoPreview(pendingPhotoData);
 
-      // Flavors
       availableFlavors = [...PRESET_FLAVORS];
       selectedFlavors.clear();
       if (Array.isArray(entry.flavors)) {
@@ -599,7 +749,6 @@
       }
       renderFlavorPicker();
 
-      // Switch UI to Edit mode & scroll to form
       document.getElementById("formHeading").textContent = `Editing: ${entry.brand} — ${entry.name}`;
       document.getElementById("saveBtn").textContent = "Update Entry";
       document.getElementById("cancelEditBtn").classList.remove("hidden");
